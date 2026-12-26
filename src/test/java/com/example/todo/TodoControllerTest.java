@@ -15,11 +15,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresContainer.class)
 class TodoControllerTest {
 
     @Autowired
@@ -28,20 +30,26 @@ class TodoControllerTest {
     @Autowired
     TodoRepository todos;
 
+    @Autowired
+    TodoListRepository lists;
+
+    TodoList list;
+
     @BeforeEach
-    void clear() {
-        todos.deleteAll();
+    void startWithOneEmptyList() {
+        lists.deleteAll(); // Their todos go with them.
+        list = lists.save(new TodoList("Home"));
     }
 
     @Test
     void createsAndListsInOrder() throws Exception {
-        mvc.perform(post("/api/todos").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"  Buy milk \"}"))
+        mvc.perform(post(todosOf(list)).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"  Buy milk \"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Buy milk"))
                 .andExpect(jsonPath("$.completed").value(false));
-        todos.save(new Todo("Walk dog"));
+        todos.save(new Todo(list, "Walk dog"));
 
-        mvc.perform(get("/api/todos"))
+        mvc.perform(get(todosOf(list)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].title").value("Buy milk"))
@@ -49,9 +57,21 @@ class TodoControllerTest {
     }
 
     @Test
+    void showsOnlyTheTodosOfTheRequestedList() throws Exception {
+        TodoList work = lists.save(new TodoList("Work"));
+        todos.save(new Todo(list, "Buy milk"));
+        todos.save(new Todo(work, "Send report"));
+
+        mvc.perform(get(todosOf(work)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Send report"));
+    }
+
+    @Test
     void rejectsBlankAndTooLongTitles() throws Exception {
         for (String title : new String[] {"   ", "x".repeat(201)}) {
-            mvc.perform(post("/api/todos").contentType(MediaType.APPLICATION_JSON)
+            mvc.perform(post(todosOf(list)).contentType(MediaType.APPLICATION_JSON)
                             .content("{\"title\":\"" + title + "\"}"))
                     .andExpect(status().isBadRequest());
         }
@@ -60,7 +80,7 @@ class TodoControllerTest {
 
     @Test
     void updatesTitleAndCompleted() throws Exception {
-        Long id = todos.save(new Todo("Old")).getId();
+        Long id = todos.save(new Todo(list, "Old")).getId();
 
         mvc.perform(put("/api/todos/" + id).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"New\",\"completed\":true}"))
@@ -73,7 +93,7 @@ class TodoControllerTest {
 
     @Test
     void deletes() throws Exception {
-        Long id = todos.save(new Todo("Temporary")).getId();
+        Long id = todos.save(new Todo(list, "Temporary")).getId();
 
         mvc.perform(delete("/api/todos/" + id)).andExpect(status().isNoContent());
 
@@ -86,5 +106,18 @@ class TodoControllerTest {
         mvc.perform(put("/api/todos/999999").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"x\",\"completed\":false}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownListIsNotFound() throws Exception {
+        mvc.perform(get("/api/lists/999999/todos")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/lists/999999/todos").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"x\"}"))
+                .andExpect(status().isNotFound());
+        assertEquals(0, todos.count());
+    }
+
+    private static String todosOf(TodoList list) {
+        return "/api/lists/" + list.getId() + "/todos";
     }
 }

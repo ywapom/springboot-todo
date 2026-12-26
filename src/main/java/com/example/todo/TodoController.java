@@ -19,9 +19,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The REST API that the web page calls. */
+/** The REST API for todos. A todo is created and listed through the list it belongs to. */
 @RestController
-@RequestMapping("/api/todos")
+@RequestMapping("/api")
 public class TodoController {
 
     record CreateTodo(@NotBlank @Size(max = 200) String title) {
@@ -31,23 +31,25 @@ public class TodoController {
     }
 
     private final TodoRepository todos;
+    private final TodoListRepository lists;
 
-    public TodoController(TodoRepository todos) {
+    public TodoController(TodoRepository todos, TodoListRepository lists) {
         this.todos = todos;
+        this.lists = lists;
     }
 
-    @GetMapping
-    public List<Todo> list() {
-        return todos.findAllByOrderByIdAsc();
+    @GetMapping("/lists/{listId}/todos")
+    public List<Todo> list(@PathVariable Long listId) {
+        return todos.findByListIdOrderByIdAsc(findList(listId).getId());
     }
 
-    @PostMapping
+    @PostMapping("/lists/{listId}/todos")
     @ResponseStatus(HttpStatus.CREATED)
-    public Todo create(@Valid @RequestBody CreateTodo request) {
-        return todos.save(new Todo(request.title().strip()));
+    public Todo create(@PathVariable Long listId, @Valid @RequestBody CreateTodo request) {
+        return todos.save(new Todo(findList(listId), request.title().strip()));
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/todos/{id}")
     public Todo update(@PathVariable Long id, @Valid @RequestBody UpdateTodo request) {
         Todo todo = find(id);
         todo.setTitle(request.title().strip());
@@ -55,7 +57,7 @@ public class TodoController {
         return todos.save(todo);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/todos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         todos.delete(find(id));
@@ -64,5 +66,10 @@ public class TodoController {
     private Todo find(Long id) {
         return todos.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No todo with id " + id));
+    }
+
+    private TodoList findList(Long id) {
+        return lists.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No list with id " + id));
     }
 }

@@ -23,9 +23,10 @@ body {
 
 main { max-width: 560px; margin: 0 auto; }
 
-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
-h1 { margin: 0; font-size: 32px; letter-spacing: -0.02em; }
-#count { margin: 0; color: var(--muted); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 32px 0 16px; }
+h1 { display: flex; flex: 1; min-width: 0; margin: 0; font-size: 32px; letter-spacing: -0.02em; }
+#name { min-width: 0; padding: 0; background: none; border: 0; text-align: left; overflow-wrap: anywhere; }
+#count { flex: none; margin: 0; color: var(--muted); }
 
 input, button { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -51,7 +52,7 @@ form button {
 
 #error { margin: 12px 0 0; color: var(--danger); }
 
-nav { display: flex; gap: 4px; margin: 20px 0 8px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 20px 0 8px; }
 nav button { padding: 6px 12px; background: none; border: 0; border-radius: 6px; color: var(--muted); }
 nav button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
 
@@ -74,4 +75,11 @@ li input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color:
 .delete { flex: none; padding: 6px 8px; background: none; border: 0; border-radius: 6px; color: var(--muted); }
 .delete:hover { color: var(--danger); }
 
-#empty { padding: 32px 0; text-align: center; color: var(--muted); }
+#lists { margin-top: 0; }
+#lists button { max-width: 100%; overflow-wrap: anywhere; }
+#add-list input, #add-list button { padding: 6px 12px; }
+#add-list button { background: none; border: 1px solid var(--line); color: var(--text); font-weight: 400; }
+#delete-list { float: right; margin-top: 8px; padding: 6px 8px; background: none; border: 0; border-radius: 6px; color: var(--muted); }
+#delete-list:hover { color: var(--danger); }
+
+#empty { clear: both; padding: 32px 0; text-align: center; color: var(--muted); }
