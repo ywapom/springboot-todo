@@ -9,25 +9,35 @@
 </head>
 <body>
   <main>
-    <header>
-      <h1>Todos</h1>
-      <p id="count" aria-live="polite"></p>
-    </header>
+    <nav id="lists" aria-label="Lists"></nav>
 
-    <form id="add">
-      <input id="title" maxlength="200" placeholder="What needs doing?" aria-label="New todo" autocomplete="off" autofocus>
-      <button>Add</button>
+    <form id="add-list">
+      <input id="list-name" maxlength="100" placeholder="New list" aria-label="New list" autocomplete="off">
+      <button>Add list</button>
     </form>
 
     <p id="error" role="alert" hidden></p>
 
-    <nav aria-label="Filter todos">
-      <button type="button" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" data-filter="active" aria-pressed="false">Active</button>
-      <button type="button" data-filter="done" aria-pressed="false">Done</button>
-    </nav>
+    <header>
+      <h1><button type="button" id="name" title="Click to rename">Todos</button></h1>
+      <p id="count" aria-live="polite"></p>
+    </header>
 
-    <ul id="list"></ul>
+    <div id="current" hidden>
+      <form id="add">
+        <input id="title" maxlength="200" placeholder="What needs doing?" aria-label="New todo" autocomplete="off" autofocus>
+        <button>Add</button>
+      </form>
+
+      <nav aria-label="Filter todos">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="active" aria-pressed="false">Active</button>
+        <button type="button" data-filter="done" aria-pressed="false">Done</button>
+      </nav>
+
+      <ul id="list"></ul>
+      <button type="button" id="delete-list">Delete this list</button>
+    </div>
     <p id="empty" hidden></p>
   </main>
   <script src="app.js"></script>

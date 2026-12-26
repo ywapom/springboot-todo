@@ -1,20 +1,26 @@
 # Todo app
 
-A small todo app: a Spring Boot REST API, a web page that uses it, and a database file that keeps your todos between restarts.
+[![Tests](https://github.com/ywapom/springboot-todo/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ywapom/springboot-todo/actions/workflows/test.yml)
+
+A small todo app: a Spring Boot REST API, a web page that uses it, and a PostgreSQL database that keeps your lists and todos.
 
 ## Run it
 
-You need a JDK, version 17 or newer. Check with `java -version`. If you don't have one, install [Eclipse Temurin](https://adoptium.net), which is free.
+You need:
+
+- A JDK, version 17 or newer. Check with `java -version`. If you don't have one, install [Eclipse Temurin](https://adoptium.net), which is free.
+- Docker, which runs PostgreSQL. On a Mac or Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it.
 
 ```
 git clone https://github.com/ywapom/springboot-todo.git
 cd springboot-todo
+docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
-Open http://localhost:8080. Press Ctrl+C in the terminal to stop.
+Open http://localhost:8080. Press Ctrl+C in the terminal to stop the app, and run `docker compose down` to stop PostgreSQL. Your todos are kept in a Docker volume. To delete them and start over, run `docker compose down -v`.
 
-The first run downloads Maven and the libraries, so it needs internet and takes longer than later runs.
+The first run downloads PostgreSQL, Maven and the libraries, so it needs internet and takes longer than later runs.
 
 ## Run the tests
 
@@ -22,28 +28,59 @@ The first run downloads Maven and the libraries, so it needs internet and takes 
 ./mvnw test
 ```
 
+Docker must be running. The tests start their own throwaway PostgreSQL with [Testcontainers](https://testcontainers.com), so they never touch your todos. GitHub Actions runs the same command on every push.
+
+## Database
+
+```mermaid
+erDiagram
+    todo_list ||--o{ todo : holds
+    todo_list {
+        bigint id PK
+        varchar(100) name
+    }
+    todo {
+        bigint id PK
+        bigint list_id FK
+        varchar(200) title
+        boolean completed
+    }
+```
+
+Every todo belongs to exactly one list. The foreign key uses `ON DELETE CASCADE`, so deleting a list deletes its todos, and an index on `(list_id, id)` serves the query that loads a list's todos in order.
+
+[Flyway](https://github.com/flyway/flyway) creates the tables when the app starts, from the SQL files in `src/main/resources/db/migration/`. To change the schema, add a new file such as `V2__add_due_date.sql`. Don't edit one that has already run.
+
 ## Where things are
 
 | File | What it does |
 | --- | --- |
-| `src/main/java/com/example/todo/Todo.java` | The todo and its database table |
-| `src/main/java/com/example/todo/TodoRepository.java` | Reads and writes the database |
-| `src/main/java/com/example/todo/TodoController.java` | The REST API |
+| `src/main/resources/db/migration/` | The SQL that creates the tables |
+| `src/main/java/com/example/todo/Todo.java`, `TodoList.java` | The two tables as Java classes |
+| `src/main/java/com/example/todo/*Repository.java` | Read and write the database |
+| `src/main/java/com/example/todo/*Controller.java` | The REST API |
 | `src/main/resources/static/` | The web page |
-| `src/main/resources/application.properties` | Settings, such as the port |
-| `data/` | Your saved todos, created on first run. Delete it to start over |
+| `src/main/resources/application.properties` | Settings, such as the port and the database |
+| `compose.yaml` | PostgreSQL in Docker |
+| `.github/workflows/test.yml` | Runs the tests on every push |
 
 ## API
 
 | Method | Path | Body |
 | --- | --- | --- |
-| GET | `/api/todos` | |
-| POST | `/api/todos` | `{"title": "Buy milk"}` |
+| GET | `/api/lists` | |
+| POST | `/api/lists` | `{"name": "Home"}` |
+| PUT | `/api/lists/{id}` | `{"name": "House"}` |
+| DELETE | `/api/lists/{id}` | |
+| GET | `/api/lists/{listId}/todos` | |
+| POST | `/api/lists/{listId}/todos` | `{"title": "Buy milk"}` |
 | PUT | `/api/todos/{id}` | `{"title": "Buy milk", "completed": true}` |
 | DELETE | `/api/todos/{id}` | |
 
+A new database starts with one list, whose id is 1:
+
 ```
-curl -X POST localhost:8080/api/todos -H 'Content-Type: application/json' -d '{"title":"Buy milk"}'
+curl -X POST localhost:8080/api/lists/1/todos -H 'Content-Type: application/json' -d '{"title":"Buy milk"}'
 ```
 
 ## If something goes wrong
@@ -51,3 +88,5 @@ curl -X POST localhost:8080/api/todos -H 'Content-Type: application/json' -d '{"
 - **Port 8080 is in use:** run `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` and open port 8081.
 - **"Permission denied" on `mvnw`:** run `chmod +x mvnw`.
 - **"release version 17 not supported":** your JDK is older than 17.
+- **"Connection to localhost:5432 refused":** PostgreSQL isn't running. Start Docker, then run `docker compose up -d --wait`.
+- **Port 5432 is in use:** you have another PostgreSQL running. Stop it, or change `127.0.0.1:5432:5432` in `compose.yaml` to `127.0.0.1:5433:5432` and `5432` in `application.properties` to `5433`.
