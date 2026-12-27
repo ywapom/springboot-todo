@@ -125,9 +125,9 @@ Every todo belongs to exactly one list. The foreign key uses `ON DELETE CASCADE`
 | File | What it does |
 | --- | --- |
 | `src/main/resources/db/migration/` | The SQL that creates the tables |
-| `src/main/java/com/example/todo/Todo.java`, `TodoList.java` | The two tables as Java classes |
-| `src/main/java/com/example/todo/*Repository.java` | Read and write the database |
-| `src/main/java/com/example/todo/*Controller.java` | The REST API |
+| `src/main/java/io/github/ywapom/todo/Todo.java`, `TodoList.java` | The two tables as Java classes |
+| `src/main/java/io/github/ywapom/todo/*Repository.java` | Read and write the database |
+| `src/main/java/io/github/ywapom/todo/*Controller.java` | The REST API |
 | `src/main/resources/static/` | The web page |
 | `src/main/resources/application.properties` | Settings, such as the port and the database |
 | `compose.yaml` | PostgreSQL, the Spring Boot app and the stats API in Docker |
@@ -163,3 +163,7 @@ curl -X POST localhost:8080/api/lists/1/todos -H 'Content-Type: application/json
 - **"release version 17 not supported":** your JDK is older than 17.
 - **"Connection to localhost:5432 refused":** PostgreSQL isn't running. Start Docker, then run `docker compose up -d --wait postgres`.
 - **Port 5432 is in use:** you have another PostgreSQL running. Stop it, or change `127.0.0.1:5432:5432` in `compose.yaml` to `127.0.0.1:5433:5432` and `5432` in `application.properties` to `5433`.
+
+## License
+
+[MIT](LICENSE)
