@@ -1,4 +1,4 @@
-package com.example.todo;
+package io.github.ywapom.todo;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;

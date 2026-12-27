@@ -1,4 +1,4 @@
-package com.example.todo;
+package io.github.ywapom.todo;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

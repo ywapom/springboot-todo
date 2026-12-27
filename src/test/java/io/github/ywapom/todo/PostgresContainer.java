@@ -1,4 +1,4 @@
-package com.example.todo;
+package io.github.ywapom.todo;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
