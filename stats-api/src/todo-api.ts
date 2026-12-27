@@ -16,9 +16,11 @@ export class TodoApiError extends Error {}
 
 export class TodoApi {
   private readonly baseUrl: string;
+  private readonly timeoutMs: number;
 
-  constructor(baseUrl: string) {
+  constructor(baseUrl: string, timeoutMs = 5000) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.timeoutMs = timeoutMs;
   }
 
   async lists(): Promise<TodoList[]> {
@@ -38,7 +40,7 @@ export class TodoApi {
   private async get<T>(path: string): Promise<T | undefined> {
     const url = this.baseUrl + path;
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const response = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });
       if (response.status === 404) {
         return undefined;
       }

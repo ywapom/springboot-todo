@@ -1,0 +1,4 @@
+# Only what the Dockerfile needs.
+*
+!pom.xml
+!src

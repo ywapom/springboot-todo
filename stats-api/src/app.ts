@@ -1,11 +1,10 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 
 import { calculateStats, type Stats } from './stats.ts';
-import { TodoApi, TodoApiError } from './todo-api.ts';
+import { type TodoApi, TodoApiError } from './todo-api.ts';
 
-export function buildApp(todoApiUrl: string, options: FastifyServerOptions = {}): FastifyInstance {
+export function buildApp(todoApi: TodoApi, options: FastifyServerOptions = {}): FastifyInstance {
   const app = Fastify(options);
-  const todoApi = new TodoApi(todoApiUrl);
 
   app.get('/health', async () => ({ status: 'ok' }));
 
@@ -23,7 +22,7 @@ export function buildApp(todoApiUrl: string, options: FastifyServerOptions = {})
       }
       request.log.error(error);
       reply.code(502);
-      return { error: 'The todo API is not available. Is the Spring Boot app running?' };
+      return { error: 'The todo API is not available or too slow. Is the Spring Boot app running?' };
     }
   });
 
