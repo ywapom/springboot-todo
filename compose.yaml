@@ -16,5 +16,40 @@ services:
       timeout: 3s
       retries: 30
 
+  todo-api:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/todo
+      # Accept connections from outside the container. The port below is still only open to this computer.
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/lists"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  stats-api:
+    build: stats-api
+    # Lets the container stop at once instead of after 10 seconds.
+    init: true
+    environment:
+      TODO_API_URL: http://todo-api:8080
+      HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      todo-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   todo-data:

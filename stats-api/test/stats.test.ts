@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 
 import { buildApp } from '../src/app.ts';
+import { TodoApi } from '../src/todo-api.ts';
 
 /** Starts a stand-in for the Spring Boot API. A path that is not in `responses` gives a 404. */
-async function fakeTodoApi(t: TestContext, responses: Record<string, unknown>, status = 200): Promise<string> {
-  const server = createServer((request, response) => {
+function fakeTodoApi(t: TestContext, responses: Record<string, unknown>, status = 200): Promise<string> {
+  return startServer(t, (request, response) => {
     const body = responses[request.url ?? ''];
     response.writeHead(body === undefined ? 404 : status, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify(body ?? {}));
   });
+}
+
+async function startServer(t: TestContext, listener: RequestListener): Promise<string> {
+  const server = createServer(listener);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => {
     server.closeAllConnections();
@@ -28,8 +33,8 @@ function todos(completed: number, open: number) {
   }));
 }
 
-async function getStats(todoApiUrl: string) {
-  const response = await buildApp(todoApiUrl).inject('/api/stats');
+async function getStats(todoApiUrl: string, timeoutMs?: number) {
+  const response = await buildApp(new TodoApi(todoApiUrl, timeoutMs)).inject('/api/stats');
   return { status: response.statusCode, body: response.json() };
 }
 
@@ -95,7 +100,13 @@ test('returns 502 when the todo API is not running', async () => {
   assert.match(body.error, /Spring Boot app/);
 });
 
+test('returns 502 instead of hanging when the todo API does not answer', { timeout: 5000 }, async (t) => {
+  const url = await startServer(t, () => {});
+
+  assert.equal((await getStats(url, 50)).status, 502);
+});
+
 test('reports its own health without the todo API', async () => {
-  const response = await buildApp('http://127.0.0.1:1').inject('/health');
+  const response = await buildApp(new TodoApi('http://127.0.0.1:1')).inject('/health');
   assert.equal(response.statusCode, 200);
 });
