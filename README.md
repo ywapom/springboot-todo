@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ywapom/springboot-todo/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ywapom/springboot-todo/actions/workflows/test.yml)
 
-A small todo app: a Spring Boot REST API, a web page that uses it, and a PostgreSQL database that keeps your lists and todos.
+A small todo app: a Spring Boot REST API, a web page that uses it, and a PostgreSQL database that keeps your lists and todos. Next to it is an optional stats API in Node.js and TypeScript.
 
 ## Run it
 
@@ -22,6 +22,41 @@ Open http://localhost:8080. Press Ctrl+C in the terminal to stop the app, and ru
 
 The first run downloads PostgreSQL, Maven and the libraries, so it needs internet and takes longer than later runs.
 
+## Run the stats API
+
+The stats API is a second, smaller service in `stats-api/`. It gets the todos from the Spring Boot API and returns how many are done. It never touches the database itself.
+
+You need [Node.js](https://nodejs.org) 22.18 or newer. Check with `node -v`. Leave the Spring Boot app running, and in a second terminal run:
+
+```
+cd stats-api
+npm install
+npm start
+```
+
+Then open http://localhost:3000/api/stats:
+
+```json
+{
+  "total": 5,
+  "completed": 3,
+  "percentDone": 60,
+  "lists": [
+    { "id": 1, "name": "Home", "total": 3, "completed": 1, "percentDone": 33 },
+    { "id": 2, "name": "Work", "total": 2, "completed": 2, "percentDone": 100 }
+  ]
+}
+```
+
+`percentDone` is rounded down, so 100 always means everything is done. An empty list is 0.
+
+| Method | Path | What it returns |
+| --- | --- | --- |
+| GET | `/api/stats` | Totals and percent done, overall and per list. 502 if the Spring Boot app can't be reached |
+| GET | `/health` | `{"status":"ok"}` when the stats API itself is running |
+
+Two environment variables change its settings: `PORT` (default `3000`) and `TODO_API_URL` (default `http://localhost:8080`).
+
 ## Run the tests
 
 ```
@@ -29,6 +64,14 @@ The first run downloads PostgreSQL, Maven and the libraries, so it needs interne
 ```
 
 Docker must be running. The tests start their own throwaway PostgreSQL with [Testcontainers](https://testcontainers.com), so they never touch your todos. GitHub Actions runs the same command on every push.
+
+The stats API has its own tests, which need neither Docker nor the Spring Boot app. GitHub Actions runs these too:
+
+```
+cd stats-api
+npm run typecheck
+npm test
+```
 
 ## Database
 
@@ -62,6 +105,7 @@ Every todo belongs to exactly one list. The foreign key uses `ON DELETE CASCADE`
 | `src/main/resources/static/` | The web page |
 | `src/main/resources/application.properties` | Settings, such as the port and the database |
 | `compose.yaml` | PostgreSQL in Docker |
+| `stats-api/src/` | The stats API: `app.ts` has its routes, `stats.ts` does the counting, `todo-api.ts` calls Spring Boot |
 | `.github/workflows/test.yml` | Runs the tests on every push |
 
 ## API
@@ -85,7 +129,9 @@ curl -X POST localhost:8080/api/lists/1/todos -H 'Content-Type: application/json
 
 ## If something goes wrong
 
-- **Port 8080 is in use:** run `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` and open port 8081.
+- **Port 8080 is in use:** run `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` and open port 8081. Start the stats API with `TODO_API_URL=http://localhost:8081 npm start`.
+- **Port 3000 is in use:** start the stats API with `PORT=3001 npm start`.
+- **The stats API says the todo API is not available:** start the Spring Boot app.
 - **"Permission denied" on `mvnw`:** run `chmod +x mvnw`.
 - **"release version 17 not supported":** your JDK is older than 17.
 - **"Connection to localhost:5432 refused":** PostgreSQL isn't running. Start Docker, then run `docker compose up -d --wait`.

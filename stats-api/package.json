@@ -1,0 +1,23 @@
+{
+  "name": "stats-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Totals and percent done for each todo list, read from the Spring Boot API",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "typecheck": "tsc",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
